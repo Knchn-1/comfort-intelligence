@@ -92,7 +92,7 @@ function LogEntry({ entry }) {
   )
 }
 
-export default function ActionLog() {
+export default function ActionLog({ limit }) {
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(true)
   const [lastUpdated, setLastUpdated] = useState(null)
@@ -125,7 +125,7 @@ export default function ActionLog() {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Brain size={14} className="text-brand-400" />
-          <p className="section-title mb-0">Optimization Engine — Decision Log</p>
+          <p className="section-title mb-0">Optimization Engine {limit ? '— Recent' : '— Full Log'}</p>
           <span className="text-[10px] px-2 py-0.5 rounded-full bg-brand-600/20 text-brand-300 border border-brand-500/30 flex items-center gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-brand-400 pulse-dot" />
             live
@@ -151,7 +151,7 @@ export default function ActionLog() {
             No decisions yet — building simulation starting…
           </div>
         ) : (
-          entries.map((entry) => (
+          (limit ? entries.slice(0, limit) : entries).map((entry) => (
             <LogEntry key={entry.id || entry.timestamp + entry.zone_id} entry={entry} />
           ))
         )}
