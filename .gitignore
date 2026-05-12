@@ -1,0 +1,11 @@
+node_modules/
+venv/
+__pycache__/
+*.pyc
+.env
+*.db
+.DS_Store
+.vscode/
+
+# Keep the artifacts folder but ignore large/temporary training models if needed
+# We will explicitly add the .pkl and .zip files since they are small enough for GitHub and required for the demo.
