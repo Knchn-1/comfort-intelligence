@@ -2,8 +2,27 @@
  * ZoneHeatmap — 2×3 grid of zone tiles.
  * Color: green > 75, yellow 50–75, red < 50 (comfort score).
  */
-import React from 'react'
-import { Thermometer, Wind, Users, Activity } from 'lucide-react'
+import React, { useState } from 'react'
+import { Thermometer, Wind, Users, Activity, Info } from 'lucide-react'
+
+function ComfortTooltip() {
+  const [open, setOpen] = useState(false)
+  return (
+    <span className="relative inline-block">
+      <button onClick={() => setOpen(!open)} className="text-slate-500 hover:text-brand-400 transition-colors" aria-label="Comfort score info">
+        <Info size={11} />
+      </button>
+      {open && (
+        <div className="absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-2 w-72 p-3 rounded-xl bg-surface-800 border border-slate-600 shadow-2xl text-[10px] text-slate-300 leading-relaxed">
+          <p className="font-semibold text-white mb-1">How Comfort Score is Calculated</p>
+          <p>Based on the <span className="text-brand-300">ASHRAE PMV</span> (Predicted Mean Vote) standard. PMV uses room temperature, humidity, air speed, and occupant density to rate comfort from −3 (very cold) to +3 (very hot).</p>
+          <p className="mt-1.5 font-mono text-[9px] text-brand-300 bg-brand-500/10 rounded px-2 py-1">comfort_score = 100 − (|PMV| / 3) × 100</p>
+          <p className="mt-1.5">50 = perfectly neutral. Below 30 = unacceptable discomfort.</p>
+        </div>
+      )}
+    </span>
+  )
+}
 
 function comfortColor(score) {
   if (score == null) return { bg: 'bg-slate-700', text: 'text-slate-400', border: 'border-slate-600', glow: '' }
@@ -44,7 +63,7 @@ function ZoneTile({ zone }) {
           <span className={`text-xl font-bold ${colors.text}`}>
             {score ?? '—'}
           </span>
-          <span className="absolute -bottom-1 text-[9px] text-slate-400">/ 100</span>
+          <span className="absolute -bottom-1 text-[9px] text-slate-400 flex items-center gap-0.5">/ 100 <ComfortTooltip /></span>
         </div>
       </div>
 

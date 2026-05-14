@@ -85,11 +85,11 @@ export function useZoneData() {
 
     ws.onclose = () => {
       setConnected(false)
-      // Fallback: poll REST every 10 s
+      // Fallback: poll REST every 60 s
       pollRef.current = setInterval(() => {
         fetchZones()
         fetchKpis()
-      }, 10_000)
+      }, 60_000)
       // Reconnect after 5 s
       setTimeout(connectWs, 5_000)
     }
@@ -105,7 +105,7 @@ export function useZoneData() {
 
     const kpiInterval    = setInterval(fetchKpis,   15_000)
     const trendsInterval = setInterval(fetchTrends, 60_000)
-    const alertsInterval = setInterval(fetchAlerts, 10_000)
+    const alertsInterval = setInterval(fetchAlerts, 60_000)
 
     return () => {
       if (wsRef.current)    wsRef.current.close()

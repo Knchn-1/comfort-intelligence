@@ -12,6 +12,19 @@ from config import ZONES, SETPOINT_MIN, SETPOINT_MAX
 
 router = APIRouter(prefix="/api/zones", tags=["zones"])
 
+# ---------------------------------------------------------------------------
+# Gap 6: Anomaly injection for demo mode
+# ---------------------------------------------------------------------------
+_inject_anomaly: set[str] = set()   # zone_ids to break on next tick
+
+
+def pop_injected_anomalies() -> set[str]:
+    """Called by main.py sensor_tick to consume the injection queue."""
+    global _inject_anomaly
+    result = _inject_anomaly.copy()
+    _inject_anomaly = set()
+    return result
+
 
 class SetpointOverride(BaseModel):
     setpoint: float
@@ -131,3 +144,12 @@ async def override_setpoint(
     db.add(sp)
     await db.commit()
     return {"status": "ok", "zone_id": zone_id, "setpoint": body.setpoint}
+
+
+@router.post("/{zone_id}/break")
+async def break_sensor(zone_id: str):
+    """Inject a bad sensor reading (85°C) for the next tick — demo mode only."""
+    if not any(z["id"] == zone_id for z in ZONES):
+        raise HTTPException(status_code=404, detail=f"Zone {zone_id} not found")
+    _inject_anomaly.add(zone_id)
+    return {"status": "ok", "zone_id": zone_id, "message": "Anomaly injection queued for next tick."}

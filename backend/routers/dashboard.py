@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import get_db, ZoneReading, Setpoint, FeedbackEvent, Alert, EnergyBaseline
 from config import ZONES, AVG_RATE, BASELINE_DAYS
+from services.occupancy_learner import get_ai_mode
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
@@ -83,6 +84,9 @@ async def get_kpis(db: AsyncSession = Depends(get_db)):
     )
     active_alerts = alert_res.scalar() or 0
 
+    # Gap 5: AI maturity mode
+    ai_mode = await get_ai_mode(db)
+
     return {
         "avg_comfort_score":   round(float(avg_comfort), 1),
         "kwh_saved_24h":       round(float(kwh_saved_session), 2),
@@ -92,6 +96,7 @@ async def get_kpis(db: AsyncSession = Depends(get_db)):
         "complaints_24h":      complaints,
         "active_alerts":       active_alerts,
         "energy_saving_pct":   energy_saving_pct,
+        "ai_mode":             ai_mode,
         # Zone comparison panel
         "baseline_kwh":        baseline_kwh_session,
         "optimized_kwh":       optimized_kwh_session,

@@ -5,7 +5,24 @@
  */
 import React, { useState, useEffect, useCallback } from 'react'
 import axios from 'axios'
-import { Brain, CheckCircle2, Clock, ShieldAlert, RefreshCw } from 'lucide-react'
+import { Brain, CheckCircle2, Clock, ShieldAlert, RefreshCw, Info } from 'lucide-react'
+
+function ComfortInfoTip() {
+  const [open, setOpen] = useState(false)
+  return (
+    <span className="relative inline-block">
+      <button onClick={() => setOpen(!open)} className="text-slate-500 hover:text-brand-400 transition-colors" aria-label="Comfort score info">
+        <Info size={9} />
+      </button>
+      {open && (
+        <div className="absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 rounded-xl bg-surface-800 border border-slate-600 shadow-2xl text-[10px] text-slate-300 leading-relaxed">
+          <p className="font-semibold text-white mb-1">Comfort Score Formula</p>
+          <p>Based on ASHRAE PMV: comfort_score = 100 − (|PMV| / 3) × 100. A score of 50 = perfectly neutral.</p>
+        </div>
+      )}
+    </span>
+  )
+}
 
 const STATUS_STYLES = {
   'auto-applied':  { cls: 'border-emerald-500/30 bg-emerald-500/5',  badge: 'bg-emerald-500/20 text-emerald-300', label: 'Auto-applied' },
@@ -77,7 +94,7 @@ function LogEntry({ entry }) {
             entry.comfort_score >= 80 ? 'text-emerald-400'
             : entry.comfort_score >= 60 ? 'text-amber-400'
             : 'text-red-400'
-          }`}>{entry.comfort_score}/100</span>
+          }`}>{entry.comfort_score}/100</span> <ComfortInfoTip />
         </span>
         {entry.estimated_saving_inr > 0 && (
           <span className="text-[10px] text-slate-500">

@@ -143,7 +143,7 @@ def train():
     os.makedirs(ARTIFACT_DIR, exist_ok=True)
     log.info("Training PPO for %d steps…", TOTAL_STEPS)
 
-    vec_env = make_vec_env(HVACEnv, n_envs=4, seed=42)
+    vec_env = make_vec_env(HVACEnv, n_envs=4, seed=42, monitor_dir=ARTIFACT_DIR)
 
     model = PPO(
         policy         = "MlpPolicy",

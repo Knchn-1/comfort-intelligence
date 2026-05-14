@@ -18,7 +18,7 @@ import logging
 from collections import defaultdict
 from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import ZoneReading, OccupancyPattern
@@ -29,6 +29,36 @@ log = logging.getLogger(__name__)
 ROLLING_DAYS            = 30
 TARGET_SAMPLES_PER_SLOT = 4 * ROLLING_DAYS     # = 120
 COLD_START_MIN_READINGS = 4 * 24 * COLD_START_DAYS  # per zone
+LEARNING_MIN_READINGS   = 4 * 24 * ROLLING_DAYS     # per zone
+
+
+# ---------------------------------------------------------------------------
+# Gap 5: AI maturity mode
+# ---------------------------------------------------------------------------
+
+async def get_ai_mode(db: AsyncSession) -> str:
+    """
+    Returns the current AI maturity mode:
+      'Reactive'  — < 7 days of data, no pre-conditioning
+      'Learning'  — 7–30 days, low-confidence patterns
+      'Optimized' — 30+ days, full pattern-based pre-conditioning
+    """
+    # Count total valid readings across all zones
+    result = await db.execute(
+        select(func.count(ZoneReading.id)).where(ZoneReading.is_valid == True)
+    )
+    total_readings = result.scalar() or 0
+
+    # Compare against thresholds (per-zone × number of zones)
+    n_zones = len(ZONE_IDS) or 1
+    readings_per_zone = total_readings / n_zones
+
+    if readings_per_zone < COLD_START_MIN_READINGS:
+        return "Reactive"
+    elif readings_per_zone < LEARNING_MIN_READINGS:
+        return "Learning"
+    else:
+        return "Optimized"
 
 
 # ---------------------------------------------------------------------------
@@ -145,7 +175,14 @@ async def should_precondition(
       1. occupancy_trend (Δ over last 2 intervals) > 20%
       2. CO₂ rate of change > threshold
       3. Next hour's learned pattern has confidence > 70%
+
+    In 'Reactive' mode (< 7 days of data), pre-conditioning is disabled.
     """
+    # Gap 5: disable pre-conditioning in reactive mode
+    mode = await get_ai_mode(db)
+    if mode == "Reactive":
+        return False
+
     # Trigger 1: real-time trend
     if occupancy_trend > occupancy_trend_threshold:
         return True

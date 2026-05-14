@@ -21,6 +21,7 @@ from datetime import datetime
 import uvicorn
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 # Ensure backend/ is on the path when running from any CWD
 sys.path.insert(0, os.path.dirname(__file__))
@@ -43,6 +44,7 @@ import routers.zones     as zones_router
 import routers.dashboard as dashboard_router
 import routers.feedback  as feedback_router
 import routers.config    as config_router
+from routers.zones import pop_injected_anomalies
 
 log = logging.getLogger("comfort_intelligence")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -71,6 +73,7 @@ async def sensor_tick():
     weather     = _weather_cache or get_weather(sim_dt)
     outdoor_t   = weather["outdoor_temp"]
     is_heat_wave= weather["is_heat_wave"]
+    injected_zones = pop_injected_anomalies()
 
     async with AsyncSessionLocal() as db:
         for zone in ZONES:
@@ -80,6 +83,12 @@ async def sensor_tick():
                 prev_co2=_prev_co2[zid],
                 sim_day=_sim_day,
             )
+
+            # Gap 6: inject anomaly if queued for this zone
+            if zid in injected_zones:
+                reading["zone_temp"] = 85.0
+                reading["is_valid"]  = False
+                log.warning("[DEMO] Injected anomaly in %s: temp=85°C", zid)
 
             # Anomaly checks
             anom = check_reading(
@@ -336,6 +345,11 @@ app.include_router(zones_router.router)
 app.include_router(dashboard_router.router)
 app.include_router(feedback_router.router)
 app.include_router(config_router.router)
+
+# Serve model artifacts (training curves, etc.) as static files
+_artifacts_dir = os.path.join(os.path.dirname(__file__), "artifacts")
+if os.path.isdir(_artifacts_dir):
+    app.mount("/artifacts", StaticFiles(directory=_artifacts_dir), name="artifacts")
 
 
 @app.get("/")

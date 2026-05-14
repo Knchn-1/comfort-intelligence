@@ -101,7 +101,7 @@ DATABASE_URL = "sqlite+aiosqlite:///./comfort.db"
 class Settings(BaseSettings):
     groq_api_key: str = ""
     openweather_api_key: str = ""
-    simulation_speed_seconds: int = 10   # seconds of real time per simulated tick
+    simulation_speed_seconds: int = 60   # seconds of real time per simulated tick
 
     class Config:
         env_file = ".env"
