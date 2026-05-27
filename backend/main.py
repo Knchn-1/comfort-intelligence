@@ -60,6 +60,15 @@ _prev_co2:       dict[str, float | None] = {z["id"]: None for z in ZONES}
 _sim_day:        int = 1
 _ws_clients:     list[WebSocket] = []
 _weather_cache:  dict = {}
+_sim_tick:       int = 0
+
+def get_virtual_time() -> datetime:
+    """Returns a fast-forwarded simulated time for the demo. 
+    Starts at 10:00 AM local time today and advances 15 mins per tick."""
+    from datetime import timedelta
+    # Start at 10:00 AM local time (IST)
+    base_dt = datetime.now().replace(hour=10, minute=0, second=0, microsecond=0)
+    return base_dt + timedelta(minutes=15 * _sim_tick)
 
 
 # ---------------------------------------------------------------------------
@@ -68,8 +77,9 @@ _weather_cache:  dict = {}
 
 async def sensor_tick():
     """Generate one 15-min reading per zone and persist to DB."""
-    global _sim_day, _prev_co2
-    sim_dt      = datetime.utcnow()
+    global _sim_day, _prev_co2, _sim_tick
+    _sim_tick += 1
+    sim_dt      = get_virtual_time()
     weather     = _weather_cache or get_weather(sim_dt)
     outdoor_t   = weather["outdoor_temp"]
     is_heat_wave= weather["is_heat_wave"]
@@ -97,6 +107,16 @@ async def sensor_tick():
                 reading["co2"], reading["occupancy"],
                 _prev_co2[zid], reading["is_valid"],
             )
+            
+            if not anom.is_anomaly:
+                from sqlalchemy import update
+                await db.execute(
+                    update(Alert)
+                    .where(Alert.zone_id == zid)
+                    .where(Alert.resolved == False)
+                    .values(resolved=True)
+                )
+
             for alert in anom.alerts:
                 db.add(Alert(zone_id=zid, **alert))
 
@@ -133,19 +153,20 @@ async def sensor_tick():
 async def update_dashboard_state():
     """Refresh action log and session kWh after each optimize tick."""
     from services.tariff_service import get_tariff as _get_tariff
-    tariff = _get_tariff(datetime.utcnow())
-    entries = generate_action_log(_zone_state, datetime.utcnow(), tariff)
+    sim_dt = get_virtual_time()
+    tariff = _get_tariff(sim_dt)
+    entries = generate_action_log(_zone_state, sim_dt, tariff)
     update_action_log(entries)
 
     # Accumulate session elapsed hours (each tick = 15 simulated minutes)
-    hours_elapsed = _sim_day * 15 / 60
+    hours_elapsed = _sim_tick * 15 / 60
     baseline, optimized = estimate_session_kwh(_zone_state, hours_elapsed)
     update_session_kwh(baseline, optimized)
 
 
 async def optimize_tick():
     """Run comfort model + RL optimizer for each zone; persist setpoints."""
-    sim_dt  = datetime.utcnow()
+    sim_dt  = get_virtual_time()
     tariff  = get_tariff(sim_dt)
 
     async with AsyncSessionLocal() as db:
@@ -242,7 +263,7 @@ async def optimize_tick():
 
 async def weather_tick():
     global _weather_cache
-    _weather_cache = get_weather(datetime.utcnow())
+    _weather_cache = get_weather(get_virtual_time())
 
 
 async def run_background_loop():
@@ -284,9 +305,9 @@ async def run_background_loop():
 
             payload = json.dumps({
                 "zones":     enriched_zones,
-                "tariff":    get_tariff(),
+                "tariff":    get_tariff(get_virtual_time()),
                 "weather":   _weather_cache,
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": get_virtual_time().isoformat(),
             }, default=str)
             dead = []
             for ws in _ws_clients:

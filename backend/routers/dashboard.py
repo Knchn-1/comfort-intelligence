@@ -216,7 +216,7 @@ async def get_occupancy(db: AsyncSession = Depends(get_db)):
 @router.get("/alerts")
 async def get_alerts(limit: int = 50, db: AsyncSession = Depends(get_db)):
     res = await db.execute(
-        select(Alert).order_by(desc(Alert.timestamp)).limit(limit)
+        select(Alert).where(Alert.resolved == False).order_by(desc(Alert.timestamp)).limit(limit)
     )
     alerts = res.scalars().all()
     return [

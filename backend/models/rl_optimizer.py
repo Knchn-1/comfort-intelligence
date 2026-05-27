@@ -171,11 +171,19 @@ def get_setpoint_delta(
             "confidence": confidence,
         }
 
-    # --- Edge case: empty zone → hold mode ---
+    # --- Edge case: empty zone → Eco Mode (drift toward 26°C) ---
     if is_empty:
+        target_eco = 26.0
+        if setpoint < target_eco:
+            return {
+                "delta": 1,
+                "reason": "Zone unoccupied. Increasing setpoint to save energy (Eco Mode).",
+                "auto_apply": True,
+                "confidence": confidence,
+            }
         return {
             "delta": 0,
-            "reason": "Zone unoccupied — hold mode (no setpoint change).",
+            "reason": "Zone unoccupied. Eco setpoint maintained.",
             "auto_apply": True,
             "confidence": confidence,
         }
@@ -189,14 +197,9 @@ def get_setpoint_delta(
             "confidence": confidence,
         }
 
-    # --- Edge case: heat wave → extra cooling headroom ---
-    if is_heat_wave:
-        return {
-            "delta": -1,
-            "reason": "Outdoor >38°C (heat wave) — pre-emptive cooling.",
-            "auto_apply": True,
-            "confidence": confidence,
-        }
+    # --- Edge case: heat wave → handled by RL agent ---
+    # (Removed hard-coded override to allow AI to balance comfort/energy)
+    pass
 
     # --- Normal RL inference ---
     model = _load_model()

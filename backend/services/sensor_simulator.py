@@ -293,18 +293,22 @@ def estimate_session_kwh(zone_states: dict, hours_elapsed: float = 1.0) -> tuple
     """
     Returns (baseline_kwh, optimized_kwh) for the current session.
 
-    baseline_kwh: fixed 22°C full-load estimate (2.5 kW per zone × hours)
+    baseline_kwh: load adjusted for fixed 22°C setpoint and occupancy fraction.
     optimized_kwh: per-zone load adjusted by setpoint delta from 22°C and occupancy fraction.
 
     COP model: Q = 2.5 kW base × occupancy_frac × (1 - (setpoint - 22.0) * 0.08)
     """
-    n_zones = len(zone_states)
-    baseline_kwh = n_zones * hours_elapsed * 2.5
-
+    baseline_kwh = 0.0
     opt_kwh = 0.0
+    
     for state in zone_states.values():
         occ_frac = state.get("_occ_frac", 0.5)
         setpoint = state.get("setpoint", 24.0)
+        
+        # Calculate baseline load (fixed 22C setpoint)
+        base_load_kw = 2.5 * max(occ_frac, 0.1) * (1.0 - (22.0 - 22.0) * 0.08)
+        baseline_kwh += base_load_kw * hours_elapsed
+        
         # Calculate offset from the 22C baseline
         offset   = setpoint - 22.0
         load_kw  = 2.5 * max(occ_frac, 0.1) * (1.0 - offset * 0.08)
