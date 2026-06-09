@@ -2,7 +2,7 @@
 
 > **AI-Powered HVAC Optimization balancing Energy Efficiency and Occupant Thermal Comfort in real-time.**
 
-Built for **Promptathon'26** (Carrier, Nashcom, Infoseps).
+Built for **Promptathon'26** (Carrier, Nasscom, Infocepts).
 
 ## 🏆 The Problem & Solution
 Commercial buildings face a zero-sum game:
