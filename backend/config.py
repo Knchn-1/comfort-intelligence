@@ -102,6 +102,7 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     openweather_api_key: str = ""
     simulation_speed_seconds: int = 60   # seconds of real time per simulated tick
+    allowed_origins: str = ""            # comma-separated extra CORS origins
 
     class Config:
         env_file = ".env"

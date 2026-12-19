@@ -67,3 +67,44 @@ npm install
 npm run dev
 ```
 The application will be available at `http://localhost:5173`.
+
+---
+
+## ☁️ Deploy to Render
+
+Two ways to deploy. The repo ships a [Render Blueprint](render.yaml) covering both.
+
+### Option A — Blueprint (frontend + backend)
+
+1. Push this repo to GitHub.
+2. Render Dashboard → **New +** → **Blueprint** → select the repo → **Apply**.
+3. Render provisions:
+   - `comfort-intelligence-api` — FastAPI web service (`backend/`)
+   - `comfort-os-frontend` — React/Vite static site (`frontend/`)
+4. Fill in the prompted environment variables:
+   - `GROQ_API_KEY` — optional; leave blank to disable LLM narration
+   - `ALLOWED_ORIGINS` — `https://comfort-os-frontend.onrender.com`
+   - `VITE_API_URL` — `https://comfort-intelligence-api.onrender.com`
+
+> The UI is driven entirely by the built-in simulation engine (`frontend/src/data/simulator.js`), so it renders and animates correctly even if the backend is down. `VITE_API_URL` only matters for the REST/WebSocket data layer.
+
+### Option B — Frontend only (fastest)
+
+Render Dashboard → **New +** → **Static Site** → select the repo, then:
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `frontend` |
+| Build Command | `npm ci && npm run build` |
+| Publish Directory | `dist` |
+
+Add a rewrite rule `/*` → `/index.html` for the SPA fallback.
+
+### Backend deployment notes
+
+- Python is pinned to **3.12** via the `PYTHON_VERSION` env var.
+- `backend/artifacts/` (LightGBM comfort model + PPO checkpoint) is committed, so no training runs during deploy.
+- `stable-baselines3` pulls in PyTorch (~1 GB) — the first build is slow. If the PPO checkpoint cannot load, the optimizer safely falls back to its last-known delta.
+- CORS allows `*.onrender.com` plus anything in `ALLOWED_ORIGINS`.
+- SQLite (`comfort.db`) sits on Render's ephemeral disk and resets on every deploy.
+

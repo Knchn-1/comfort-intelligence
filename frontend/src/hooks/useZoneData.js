@@ -5,9 +5,10 @@
  */
 import { useState, useEffect, useRef, useCallback } from 'react'
 import axios from 'axios'
+import { API_ORIGIN, WS_ORIGIN } from '../lib/api'
 
-const WS_URL   = `ws://${window.location.host}/ws/live`
-const API_BASE = '/api'
+const WS_URL   = `${WS_ORIGIN}/ws/live`
+const API_BASE = `${API_ORIGIN}/api`
 
 export function useZoneData() {
   const [zones,    setZones]    = useState([])
